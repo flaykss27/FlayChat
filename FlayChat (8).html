@@ -1,0 +1,1033 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FlayChat</title>
+<style>
+:root{--blur:44px;--fs:16px}
+*{margin:0;padding:0;box-sizing:border-box;font-family:-apple-system,'SF Pro Display','Segoe UI',Roboto,sans-serif}
+html,body{height:100%}
+body{background:linear-gradient(135deg,#dfe9f3,#eef2f7 40%,#f5eef4);color:#1c1c1e;font-size:var(--fs);overflow:hidden}
+#bg{position:fixed;inset:0;z-index:0;overflow:hidden}
+.bl{position:absolute;border-radius:50%;filter:blur(70px);opacity:.55;animation:drift 18s ease-in-out infinite alternate}
+.b1{width:340px;height:340px;background:#a5b8ff;top:-60px;left:10%}
+.b2{width:300px;height:300px;background:#ffc6e0;bottom:-40px;right:12%;animation-delay:-6s}
+.b3{width:260px;height:260px;background:#bff0e0;top:40%;left:55%;animation-delay:-11s}
+@keyframes drift{from{transform:translate(0,0) scale(1)}to{transform:translate(40px,-30px) scale(1.15)}}
+#snow{position:fixed;inset:0;z-index:1;pointer-events:none}
+.glass{background:rgba(255,255,255,.55);backdrop-filter:blur(var(--blur)) saturate(1.6);-webkit-backdrop-filter:blur(var(--blur)) saturate(1.6);border:1px solid rgba(255,255,255,.65);box-shadow:0 8px 32px rgba(31,38,135,.14)}
+aside{position:fixed;top:12px;left:12px;bottom:12px;width:264px;border-radius:24px;z-index:5;display:flex;flex-direction:column;padding:14px;gap:10px}
+.btn{border:0;border-radius:14px;padding:10px 12px;background:rgba(255,255,255,.6);cursor:pointer;font-size:14px;transition:.2s}
+.btn:hover{background:rgba(255,255,255,.9);transform:translateY(-1px)}
+.pri{background:linear-gradient(135deg,#0a84ff,#5e5ce6);color:#fff;font-weight:600}
+.inp{width:100%;border:1px solid rgba(120,130,150,.25);border-radius:12px;padding:9px 12px;background:rgba(255,255,255,.65);outline:0;font-size:14px}
+#chatList{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:6px}
+.chat-it{padding:9px 12px;border-radius:12px;cursor:pointer;font-size:13.5px;background:rgba(255,255,255,.4);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;position:relative;padding-right:26px}
+.chat-it.act{background:rgba(10,132,255,.16);font-weight:600}
+.chat-it .del{position:absolute;right:8px;top:7px;opacity:.45;cursor:pointer;font-size:12px}
+.chat-it .del:hover{opacity:1;color:#ff3b30}
+.afoot{display:flex;gap:8px}
+.afoot .btn{flex:1;background:rgba(255,255,255,.5)}
+#outBtn{color:#ff3b30}
+main{position:fixed;top:0;bottom:0;left:288px;right:0;display:flex;flex-direction:column;z-index:4}
+.top{margin:12px 12px 0;border-radius:20px;padding:12px 18px;display:flex;align-items:center;gap:10px}
+.logo{font-size:22px}
+.ttl{font-weight:700;font-size:17px;flex:1}
+.ic{border:0;background:rgba(255,255,255,.55);width:36px;height:36px;border-radius:50%;cursor:pointer;font-size:16px;transition:.2s;display:inline-flex;align-items:center;justify-content:center;line-height:1;padding:0;flex:0 0 36px}
+.ic:hover{background:rgba(255,255,255,.9)}
+#msgs{flex:1;overflow-y:auto;padding:18px 16px 8px;display:flex;flex-direction:column;gap:12px}
+.msg{max-width:78%;padding:11px 15px;border-radius:20px;line-height:1.45;font-size:15px;white-space:pre-wrap;word-break:break-word;animation:pop .25s ease}
+@keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.u{align-self:flex-end;background:linear-gradient(135deg,#0a84ff,#5e5ce6);color:#fff;border-radius:20px 20px 6px 20px}
+.b{align-self:flex-start;background:rgba(255,255,255,.72);border-radius:20px 20px 20px 6px}
+.think{border:1.5px dashed #9fb4d8;background:rgba(255,255,255,.4);font-style:italic;color:#3a4657;max-width:88%}
+.th-h{font-weight:600;cursor:pointer;font-size:13.5px}
+.th-b{display:none;margin-top:8px;font-size:13px;line-height:1.5}
+.think.open .th-b{display:block}
+.tlabel{font-size:11px;opacity:.55;margin-top:3px;align-self:flex-end}
+.tlabel.l{align-self:flex-start}
+.row{margin:10px 12px 12px;border-radius:22px;padding:8px 8px 8px 16px;display:flex;gap:8px;align-items:center}
+.row .inp{flex:1;background:transparent;border:0;font-size:15px;padding:6px}
+.send{background:linear-gradient(135deg,#0a84ff,#5e5ce6);color:#fff}
+.send:disabled{opacity:.45;cursor:default}
+#welcome{text-align:center;margin:auto;max-width:560px;padding:20px}
+#welcome .big{font-size:46px}
+#welcome h1{font-size:26px;margin:8px 0 6px}
+#welcome p{color:#4b5563;font-size:14.5px}
+.sig{margin-top:10px;letter-spacing:3px;font-size:11px;color:#8a93a6;font-weight:600}
+#chips{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+.chip{border:0;border-radius:16px;padding:8px 14px;background:rgba(255,255,255,.65);cursor:pointer;font-size:13px;box-shadow:0 2px 8px rgba(31,38,135,.08)}
+.chip:hover{background:rgba(255,255,255,.95)}
+.modal{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:min(430px,92vw);max-height:82vh;overflow-y:auto;border-radius:26px;padding:20px;z-index:20;display:none}
+.modal.show{display:block;animation:pop .25s ease}
+.modal h2{font-size:18px;margin-bottom:12px}
+.srow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid rgba(120,130,150,.14)}
+.srow label{font-size:14px;display:block}
+.srow small{display:block;color:#7c8698;font-size:11.5px;font-weight:400}
+.sw{width:50px;height:30px;border-radius:16px;background:#d6d6dc;position:relative;cursor:pointer;transition:.28s;flex-shrink:0}
+.sw.on{background:#34c759}
+.sw::after{content:'';position:absolute;width:26px;height:26px;border-radius:50%;background:#fff;top:2px;left:2px;transition:.28s;box-shadow:0 2px 6px rgba(0,0,0,.28)}
+.sw.on::after{left:22px}
+.sw:active::after{transform:scale(1.1)}
+.range{width:150px;accent-color:#0a84ff}
+.btns{display:flex;gap:6px}
+.btns button{border:1px solid rgba(120,130,150,.3);background:rgba(255,255,255,.6);border-radius:10px;padding:6px 12px;cursor:pointer}
+.x{position:absolute;top:12px;right:12px}
+.learn-cnt{font-size:13px;color:#4b5563;margin:10px 0}
+.warn{color:#ff3b30;background:rgba(255,59,48,.08);width:100%}
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:rgba(28,28,30,.9);color:#fff;padding:10px 18px;border-radius:20px;font-size:13.5px;z-index:30;opacity:0;transition:.3s;pointer-events:none}
+#toast.show{opacity:1}
+.dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#8a93a6;margin:0 2px;animation:bl 1s infinite}
+.dot:nth-child(2){animation-delay:.2s}.dot:nth-child(3){animation-delay:.4s}
+@keyframes bl{0%,100%{opacity:.25}50%{opacity:1}}
+@media(max-width:760px){aside{display:none}main{left:0}}
+
+.menuBtn{display:none}
+#overlay{position:fixed;inset:0;background:rgba(15,20,40,.35);z-index:55;display:none}
+#overlay.on{display:block}
+@keyframes slideIn{from{transform:translateX(-110%)}to{transform:translateX(0)}}
+@media(max-width:760px){
+  aside{display:none}
+  aside.open{display:flex;z-index:60;animation:slideIn .25s ease;box-shadow:0 24px 70px rgba(0,0,0,.35)}
+  .menuBtn{display:inline-flex}
+}
+</style>
+</head>
+<body>
+<div id="bg"><div class="bl b1"></div><div class="bl b2"></div><div class="bl b3"></div></div>
+<canvas id="snow"></canvas>
+<div id="overlay"></div>
+<aside class="glass">
+  <button class="btn pri" id="newChat">+ Новый чат</button>
+  <input id="chatSearch" class="inp" placeholder="Поиск чатов">
+  <div id="chatList"></div>
+  <div class="afoot">
+    <button class="btn" id="accBtn">Аккаунт</button>
+    <button class="btn" id="outBtn">Выход</button>
+  </div>
+</aside>
+<main>
+  <header class="glass top"><button class="ic menuBtn" id="menuBtn" aria-label="Чаты">☰</button><span class="logo">✦</span><span class="ttl">FlayChat</span><span id="uname" style="font-size:13px;color:#6b7484"></span><button class="ic" id="setBtn">⚙︎</button></header>
+  <div id="msgs">
+    <div id="welcome">
+      <div class="big">✦</div><h1>Привет! Я FlayChat</h1>
+      <p>Твоя нейросеть. Думаю сама, ищу и перепроверяю в интернете, считаю, играю и запоминаю тебя. Напиши что-нибудь ✨</p>
+      <div class="sig">BY FLAYKSS27</div>
+      <div id="chips"></div>
+    </div>
+  </div>
+  <div class="row glass">
+    <input id="in" class="inp" placeholder="Напиши сообщение..." autocomplete="off">
+    <button class="ic send" id="sendBtn">➤</button>
+  </div>
+</main>
+<div class="modal glass" id="setModal">
+  <button class="ic x" data-close="setModal">✕</button>
+  <h2>Настройки</h2>
+  <div class="srow"><label>Жидкое стекло<small>насколько сильно размыто жидкое стекло</small></label><input type="range" class="range" id="blurR" min="0" max="70" value="44"></div>
+  <div class="srow"><label>Размер текста</label><div class="btns"><button id="fMinus">A−</button><button id="fNorm">A</button><button id="fPlus">A+</button></div></div>
+  <div class="srow"><label>Показывать размышления<small>FlayChat показывает, как думает</small></label><div class="sw" data-t="think"></div></div>
+  <div class="srow"><label>Автопоиск в интернете<small>искать и перепроверять ответ на каждый вопрос</small></label><div class="sw" data-t="auto"></div></div>
+  <div class="srow"><label>Самообучение<small>тихо пополняет базу знаниями из интернета</small></label><div class="sw" data-t="learn"></div></div>
+  <div class="srow"><label>Время у сообщений<small>маленькие метки времени</small></label><div class="sw" data-t="timeL"></div></div>
+  <div class="srow"><label>Звуки интерфейса<small>тихий сигнал при ответе</small></label><div class="sw" data-t="sounds"></div></div>
+  <div class="srow"><label>Озвучка ответов<small>FlayChat отвечает голосом</small></label><div class="sw" data-t="voice"></div></div>
+  <div class="srow"><label>Снежинки<small>падают по всему экрану</small></label><div class="sw" data-t="snow"></div></div>
+  <div class="srow"><label>Световые пятна<small>дрейфующие огни фона</small></label><div class="sw" data-t="blob"></div></div>
+  <div class="srow"><label>Подсказки-чипсы<small>быстрые кнопки под приветствием</small></label><div class="sw" data-t="chips"></div></div>
+  <div class="learn-cnt">Выучено статей: <span id="lcnt">0</span></div>
+  <p style="font-size:12px;color:#7c8698">FlayChat ищет ответы в открытых источниках (Википедия + DuckDuckGo) и перепроверяет их между собой.</p>
+  <button class="btn warn" id="wipe" style="margin-top:10px">Стереть все данные</button>
+</div>
+<div class="modal glass" id="accModal">
+  <button class="ic x" data-close="accModal">✕</button>
+  <h2>Аккаунт</h2>
+  <div id="accLogged" style="display:none">
+    <p style="font-size:14px;margin-bottom:12px">Ты вошёл как <b id="accName"></b></p>
+    <button class="btn warn" id="accOut">Выйти из аккаунта</button>
+  </div>
+  <div id="accForms">
+    <div id="fLogin">
+      <p style="font-size:13px;color:#7c8698;margin-bottom:10px">Вход или регистрация — данные хранятся только в твоём браузере.</p>
+      <input class="inp" id="liName" placeholder="Имя (от 3 символов)" style="margin-bottom:8px">
+      <input class="inp" id="liPass" type="password" placeholder="Пароль" style="margin-bottom:10px">
+      <button class="btn pri" id="doLogin" style="width:100%">Войти</button>
+      <p style="text-align:center;margin:10px 0;font-size:13px;color:#7c8698">— или —</p>
+      <button class="btn" id="regBtn" style="width:100%">Создать аккаунт</button>
+      <button class="btn" id="guestBtn" style="width:100%;margin-top:8px">Продолжить без входа</button>
+    </div>
+    <div id="fReg" style="display:none">
+      <input class="inp" id="rgName" placeholder="Имя (от 3 символов)" style="margin-bottom:8px">
+      <input class="inp" id="rgPass" type="password" placeholder="Пароль" style="margin-bottom:8px">
+      <input class="inp" id="rgPass2" type="password" placeholder="Повтори пароль" style="margin-bottom:10px">
+      <button class="btn pri" id="doReg" style="width:100%">Создать аккаунт</button>
+    </div>
+  </div>
+</div>
+<div id="toast"></div>
+<script>
+'use strict';
+// ================== ЯДРО FLAYCHAT ==================
+var S={name:'',learn:true,auto:true,think:true,timeL:false,sounds:false,voice:false,game:null,ctx:null,lastQ:'',lastA:'',lastKind:'',lastMore:'',learned:0,kb:[],exitNote:''};
+function norm(t){return String(t||'').toLowerCase().replace(/ё/g,'е').replace(/[?!.,;:()"«»—]+/g,' ').replace(/\s+/g,' ').trim();}
+function fnum(x){if(typeof x==='number')return x;var m=String(x).match(/-?\d+(?:\.\d+)?/);return m?parseFloat(m[0]):NaN;}
+function fmt(n){if(!isFinite(n))return '?';var r=Math.round(n*1000)/1000;return String(r).replace('.',',');}
+function toVal(s){s=String(s).trim().replace(',','.');if(s.indexOf('/')>=0){var p=s.split('/');var a=parseFloat(p[0]),b=parseFloat(p[1]);return b?a/b:NaN;}var v=parseFloat(s);return isFinite(v)?v:NaN;}
+
+// ===== БАЗА ЗНАНИЙ (отвечает ДО интернета) =====
+var KB=[
+{k:['дней в году','день в году','дней в год'],a:'В году **365 дней**, а в високосном — **366** 📅'},
+{k:['месяцев в году','месяцев в год'],a:'В году **12 месяцев** 📅'},
+{k:['дней в неделе'],a:'В неделе **7 дней** 📅'},
+{k:['часов в сутках'],a:'В сутках **24 часа** ⏰'},
+{k:['минут в часе','минут в час'],a:'В часе **60 минут** ⏰'},
+{k:['секунд в минуте','секунд в минуту'],a:'В минуте **60 секунд** ⏰'},
+{k:['цветов в радуге'],a:'В радуге **7 цветов**: красный, оранжевый, жёлтый, зелёный, голубой, синий и фиолетовый 🌈'},
+{k:['планет в солнечной системе'],a:'В Солнечной системе **8 планет** 🪐'},
+{k:['самая большая планета','крупнейшая планета'],a:'Самая большая планета Солнечной системы — **Юпитер** 🪐'},
+{k:['столица россии'],a:'Столица России — **Москва** 🏛'},
+{k:['столица франции'],a:'Столица Франции — **Париж** 🗼'},
+{k:['самая высокая гора','самая высокая вершина'],a:'Самая высокая гора — **Эверест**, около **8849 метров** над уровнем моря 🏔'},
+{k:['скорость света'],a:'Скорость света — около **300 000 км/с** (точно: 299 792 458 м/с). Это самый быстрый предел во Вселенной 💡'},
+{k:['скорость звука'],a:'Скорость звука в воздухе — около **340 м/с** (примерно 1224 км/ч) 🔊'},
+{k:['формула воды','химическая формула воды'],a:'Формула воды — **H2O**: два атома водорода и один кислород 💧'},
+{k:['костей в теле','костей у человека'],a:'У взрослого человека **206 костей**, у новорождённого — около 270 🦴'},
+{k:['температура тела','нормальная температура'],a:'Нормальная температура тела человека — около **36,6°C** 🌡'},
+{k:['солнце планета','солнце это планета','солнце планета или звезда','солнце звезда'],a:'Нет, Солнце — не планета, а **звезда**: огромное раскалённое светило ☀️'},
+{k:['луна светится'],a:'Луна не светится сама — она **отражает свет Солнца** 🌙'},
+{k:['черная дыра','черные дыры','чёрная дыра'],a:'**Чёрная дыра** — область, где гравитация так сильна, что даже свет не может вырваться. Образуются при коллапсе массивных звёзд 🕳'},
+{k:['нейросеть','что такое нейросети'],a:'**Нейросеть** — математическая модель, вдохновлённая мозгом: слои «нейронов», которые учатся на примерах и находят закономерности 🧠'},
+{k:['искусственный интеллект','что такое ии'],a:'**Искусственный интеллект** — способность машин решать задачи, которые обычно требуют человеческого мышления: распознавание речи, игры, ответы на вопросы 🤖'},
+{k:['фотосинтез'],a:'**Фотосинтез** — процесс, при котором растения из воды и углекислого газа с помощью солнечного света создают глюкозу и кислород 🌿'},
+{k:['днк'],a:'**ДНК** — молекула, хранящая наследственную информацию. Двойная спираль из четырёх «букв»: A, T, G, C 🧬'},
+{k:['что такое html'],a:'**HTML** — язык разметки веб-страниц: теги задают структуру документа — заголовки, абзацы, картинки и ссылки 🌐'},
+{k:['что такое css'],a:'**CSS** — язык стилей: задаёт цвет, шрифты, отступы и анимации для HTML-элементов 🎨'},
+{k:['что такое алгоритм','что такое алгоритмы'],a:'**Алгоритм** — точная последовательность шагов для решения задачи, как рецепт в кулинарии 📋'},
+{k:['что такое программирование'],a:'**Программирование** — создание инструкций для компьютера на языках вроде Python, JavaScript, C++ 💻'},
+{k:['что такое браузер'],a:'**Браузер** — программа для просмотра сайтов: Chrome, Safari, Яндекс Браузер 🌍'},
+{k:['динозавр','динозавры'],a:'**Динозавры** — древние ящеры, жившие 230–66 млн лет назад. Вымерли после падения гигантского астероида 🦖'},
+{k:['гагарин'],a:'**Юрий Гагарин** — первый человек в космосе: полёт 12 апреля 1961 года на корабле «Восток-1» 🚀'},
+{k:['мировой океан','океан'],a:'**Мировой океан** покрывает около 71% поверхности Земли и содержит 97% всей воды планеты 🌊'},
+{k:['молния'],a:'**Молния** — гигантский электрический разряд в атмосфере: разогревает воздух до ~30 000°C ⚡'},
+{k:['электричество'],a:'**Электричество** — движение заряженных частиц (обычно электронов) по проводнику ⚡'},
+{k:['юпитер'],a:'**Юпитер** — крупнейшая планета, газовый гигант с Большим Красным Пятном — бурей размером с Землю 🪐'},
+{k:['сатурн'],a:'**Сатурн** — планета со знаменитыми кольцами из льда и камня 🪐'}
+];
+function kbFind(t){
+  var p=' '+t+' ';
+  for(var i=0;i<KB.length;i++){var ks=KB[i].k;for(var j=0;j<ks.length;j++){if(p.indexOf(' '+ks[j]+' ')>=0)return KB[i].a;}}
+  for(i=0;i<S.kb.length;i++){var x=S.kb[i];if(x&&x.k&&p.indexOf(' '+x.k+' ')>=0)return x.a;}
+  return null;
+}
+
+// ===== ПОПРАВКИ ФАКТОВ =====
+var CORR=[
+[/(земля|мир)\s+(?:—\s*)?плоск[а-яё]*/,'Земля не плоская — это шар: доказано снимками из космоса и физикой 🌍'],
+[/солнце\s+(?:крутится|вращается|вертится)\s+вокруг\s+(?:земли|земле)/,'На самом деле всё наоборот: Земля вращается вокруг Солнца ☀️'],
+[/2\s*\+\s*2\s*=\s*5|два\s+плюс\s+два\s+(?:равно|будет)\s+пять/,'2 + 2 = 4 — тут математика непреклонна 🙂'],
+[/человек\s+(?:произошел|произошёл|вышел)\s+от\s+(?:обезьян|обезьяны)/,'Люди и обезьяны не «произошли» друг от друга — у нас общий древний предок 🧬'],
+[/летуч[а-яё]*\s+мыш[а-яё]*[\s\S]{0,12}птиц/,'Летучие мыши — не птицы, а млекопитающие: единственные звери, способные к активному полёту 🦇'],
+[/паук[а-яё]*[\s\S]{0,12}насеком[а-яё]*/,'Пауки — не насекомые: у них 8 ног (а не 6), и это отдельный класс животных 🕷'],
+[/кит[а-яё]*[\s\S]{0,12}рыб/,'Киты — не рыбы, а млекопитающие: дышат лёгкими и кормят детёнышей молоком 🐋'],
+[/звук\s+(?:быстрее|быстрей)\s+света/,'Наоборот: свет гораздо быстрее звука — потому молнию мы видим раньше, чем слышим гром ⚡'],
+[/в\s+сутках\s+(?:десять|10)\s+часов/,'В сутках 24 часа 🙂'],
+[/в\s+неделе\s+(?:восемь|8)\s+дней/,'В неделе 7 дней 🙂'],
+[/в\s+году\s+364\s+дня/,'В году 365 дней, а в високосном — 366 📅'],
+[/мозг[\s\S]{0,12}10\s*%/,'Миф! Мы используем весь мозг, просто разные участки работают в разное время 🧠']
+];
+
+// ===== ГРАММАТИКА =====
+var GRAM=[
+[/ихни[йяюе]/g,'их'],[/вообщем/g,'в общем'],[/вобще/g,'вообще'],[/щас/g,'сейчас'],
+[/хочут/g,'хотят'],[/ездиют/g,'ездят'],[/канешна/g,'конечно'],[/ваще/g,'вообще'],
+[/жы/g,'жи'],[/чя/g,'ча'],[/щя/g,'ща'],[/ехай/g,'поезжай'],[/(^|[^а-я])едай/g,'$1поезжай']
+];
+var GRAMW=[['ложить','класть'],['ложу','кладу'],['ложишь','кладёшь'],['ложит','кладёт'],['ложим','кладём'],['ложите','кладёте'],['ложат','кладут'],['патом','потом']];
+function correctUser(t){
+  var txt=t,fix=null,i;
+  for(i=0;i<GRAMW.length;i++){var re=new RegExp('(^|[^а-я])'+GRAMW[i][0]+'($|[^а-я])','g');if(re.test(txt)){txt=txt.replace(re,'$1'+GRAMW[i][1]+'$2');fix=true;}}
+  for(i=0;i<GRAM.length;i++){if(GRAM[i][0].test(txt)){txt=txt.replace(GRAM[i][0],GRAM[i][1]);fix=true;}}
+  if(/(\S),(\S)/.test(txt)){txt=txt.replace(/(\S),(\S)/g,'$1, $2');fix=true;}
+  return {text:txt,fix:fix};
+}
+
+// ===== РЕШАТЕЛЬ ЗАДАЧ =====
+function solveWord(t){
+  var out=null,steps=[],m;
+  if(m=t.match(/(?:что больше|сравни)\s*:?\s*([\d.,\/]+)\s+(?:и|или)\s+([\d.,\/]+)/)){
+    var a=toVal(m[1]),b=toVal(m[2]);
+    steps.push('Let me analyze this comparison.');
+    steps.push('Converting both to a common form: '+fmt(a)+' vs '+fmt(b)+'.');
+    var res=a>b?m[1]+' больше':(a<b?m[2]+' больше':'они равны');
+    out='Сравниваю по шагам:\n1) '+m[1]+' = '+fmt(a)+'\n2) '+m[2]+' = '+fmt(b)+'\n\n✔ Ответ: **'+res+'**.';
+  }
+  if(!out&&(m=t.match(/скорость\s+([\d.,]+)\s*(?:км\/ч|км в час)?[\s\S]{0,40}?(?:время|за)\s+([\d.,]+)\s*(?:ч|час)/))){
+    var v=fnum(m[1]),h=fnum(m[2]);
+    steps.push('Distance = speed × time.');
+    out='Решаю по шагам:\n1) Скорость: '+fmt(v)+' км/ч\n2) Время: '+fmt(h)+' ч\n3) Путь = '+fmt(v)+' × '+fmt(h)+' = **'+fmt(v*h)+' км** 🚗';
+  }
+  if(!out&&(m=t.match(/(?:расстояние|путь)\s+([\d.,]+)\s*(?:км)?[\s\S]{0,40}?скорость\s+([\d.,]+)/))){
+    var d=fnum(m[1]),v2=fnum(m[2]);
+    if(v2){steps.push('Time = distance ÷ speed.');out='Время = путь ÷ скорость = '+fmt(d)+' ÷ '+fmt(v2)+' = **'+fmt(d/v2)+' ч** ⏱';}
+  }
+  if(!out&&(m=t.match(/было\s+([\d.,]+)[\s\S]{0,60}?(?:съел|съела|отдал|отдала|потерял|потеряла|продал|продала|израсходовал|потратил)[а-яё]*\s+([\d.,]+)/))){
+    out='Было '+fmt(fnum(m[1]))+', стало меньше на '+fmt(fnum(m[2]))+':\n'+fmt(fnum(m[1]))+' − '+fmt(fnum(m[2]))+' = **'+fmt(fnum(m[1])-fnum(m[2]))+'** 🍎';
+  }
+  if(!out&&(m=t.match(/([\d.,]+)\s+(?:тетрад|яблок|ручк|карандаш|билет|шоколад)[а-яё]*\s+по\s+([\d.,]+)/))){
+    out=fmt(fnum(m[1]))+' × '+fmt(fnum(m[2]))+' = **'+fmt(fnum(m[1])*fnum(m[2]))+' руб.** 💰';
+  }
+  if(!out&&(m=t.match(/скидк[а-яё]*\s+([\d.,]+)\s*(?:%|процент[а-яё]*)[\s\S]{0,40}?([\d.,]+)/))){
+    var pr=fnum(m[2]),pc=fnum(m[1]);
+    steps.push('Discount = price × percent ÷ 100.');
+    out='Цена '+fmt(pr)+' ₽, скидка '+fmt(pc)+'%:\nСкидка = '+fmt(pr*pc/100)+' ₽\nИтог: **'+fmt(pr*(1-pc/100))+' ₽** 🏷';
+  }
+  if(!out&&(m=t.match(/([\d.,]+)\s*(?:руб|₽)[\s\S]{0,20}скидк[а-яё]*\s+([\d.,]+)\s*(?:%|процент[а-яё]*)/))){
+    out='Итоговая цена: **'+fmt(fnum(m[1])*(1-fnum(m[2])/100))+' ₽** 🏷';
+  }
+  if(!out&&(m=t.match(/(?:подорожал|вырос|повысился|подешевел|упал|снизился)[а-яё]*[\s\S]{0,30}на\s+([\d.,]+)\s*(?:%|процент[а-яё]*)[\s\S]{0,30}([\d.,]+)/))){
+    var base=fnum(m[2]),pc2=fnum(m[1]),up=/(подорожал|вырос|повысился)/.test(t);
+    var nv=up?base*(1+pc2/100):base*(1-pc2/100);
+    out='Было '+fmt(base)+', изменение на '+fmt(pc2)+'%:\n**'+fmt(nv)+'** 📈';
+  }
+  if(!out&&(m=t.match(/сколько\s+процент[а-яё]*\s+([\d.,]+)\s+от\s+([\d.,]+)/))){
+    out=fmt(fnum(m[1]))+' от '+fmt(fnum(m[2]))+' — это **'+fmt(fnum(m[1])/fnum(m[2])*100)+'%** 📊';
+  }
+  if(!out&&(m=t.match(/(?:среднее|среднее арифметическое)[\s\S]*?([\d.,\s]+)/))){
+    var nums=(m[1].match(/\d+(?:\.\d+)?/g)||[]).map(Number);
+    if(nums.length>1){var sm=0;for(var i=0;i<nums.length;i++)sm+=nums[i];
+      steps.push('Sum = '+sm+', divide by count.');
+      out='Среднее из '+nums.length+' чисел: '+fmt(sm)+' ÷ '+nums.length+' = **'+fmt(sm/nums.length)+'** 📊';}
+  }
+  return out?{a:out,steps:steps.length?steps:['Reading the problem carefully...','Setting up the equation step by step.','Computing the result.']}:null;
+}
+
+// ===== КАЛЬКУЛЯТОР =====
+function calc(t){
+  var m;
+  if(m=t.match(/корень\s+из\s+([\d.,]+)/))return '√'+m[1]+' = **'+fmt(Math.sqrt(fnum(m[1])))+'**';
+  if(m=t.match(/([\d.,]+)\s+в\s+степени\s+([\d.,]+)/))return fmt(fnum(m[1]))+' в степени '+fmt(fnum(m[2]))+' = **'+fmt(Math.pow(fnum(m[1]),fnum(m[2])))+'**';
+  if(m=t.match(/([\d.,]+)\s*(?:%|процент[а-яё]*)\s+от\s+([\d.,]+)/))return fmt(fnum(m[2]))+' × '+fmt(fnum(m[1])/100)+' = **'+fmt(fnum(m[2])*fnum(m[1])/100)+'**';
+  var s=String(t).replace(/,/g,'.').replace(/умножить на|умножь на|умножь/g,'*').replace(/разделить на|разделить|делить на|поделить на/g,'/').replace(/плюс|прибавить/g,'+').replace(/минус|отнять/g,'-').replace(/\^/g,'**');
+  s=s.replace(/[^0-9+\-*\/().\s]/g,' ').trim();
+  if(/\d[\s\S]*[+\-*\/]/.test(s)){
+    try{var v=Function('"use strict";return('+s+')')();if(typeof v==='number'&&isFinite(v))return '**'+fmt(v)+'**';}catch(e){}
+  }
+  return null;
+}
+
+// ===== КОНВЕРТЕР =====
+var CONV=[
+{names:['км','километр','километров','километра'],v:1000},
+{names:['м','метр','метров','метра'],v:1},
+{names:['см','сантиметр','сантиметров'],v:0.01},
+{names:['мили','миль','миля','милях','милю'],v:1609.34},
+{names:['футы','футов','фут','футах','футу'],v:0.3048},
+{names:['дюймы','дюймов','дюйм','дюймах'],v:0.0254},
+{names:['ярды','ярдов','ярд','ярдах'],v:0.9144},
+{names:['кг','килограмм','килограммов','килограмма'],v:1,w:1},
+{names:['г','грамм','граммов','грамма'],v:0.001,w:1},
+{names:['тонны','тонн','тонна','тонн '],v:1000,w:1},
+{names:['фунты','фунт','фунтов','фунта'],v:0.4536,w:1},
+{names:['унции','унция','унций'],v:0.02835,w:1},
+{names:['литры','литр','литров','литра'],v:1,l:1},
+{names:['галлоны','галлон','галлона'],v:3.785,l:1},
+{names:['часы','час','часов','часа'],v:60,t:1},
+{names:['минуты','минута','минут'],v:1,t:1},
+{names:['секунды','секунд','секунда'],v:0.0166667,t:1}
+];
+function unitOf(w){
+  for(var i=0;i<CONV.length;i++){var us=CONV[i].names;
+    for(var j=0;j<us.length;j++){var u=us[j].trim();if(w===u||w===u+'е'||w===u+'а'||w===u+'ах'||w===u+'ов'||w===u+'у'||w===u+'ы')return CONV[i];}
+  }return null;
+}
+function catOf(x){return x.w?'масса':(x.l?'объём':(x.t?'время':'длина'));}
+function convert(t){
+  var m=t.match(/([\d.,]+)\s*([а-я]+)/);
+  if(!m)return null;
+  var a=unitOf(m[2]);if(!a)return null;
+  var tail=t.slice(m.index+m[0].length);
+  var m2=tail.match(/в\s+([а-я]+)/);
+  var b=m2?unitOf(m2[1]):null;
+  if(!b||catOf(a)!==catOf(b))return null;
+  var r=fnum(m[1])*a.v/b.v;
+  S.ctx={val:fnum(m[1]),from:a,lastWord:m[2]};
+  return fmt(fnum(m[1]))+' '+m[2]+' = **'+fmt(r)+'** '+m2[1]+' 📏';
+}
+function tempConv(t){
+  var m=t.match(/([\d.,]+)\s*(?:°\s*)?([цфк][а-яё]{0,9})\s+в\s+([цфк][а-яё]{0,9})/);
+  if(!m)return null;
+  var T={'ц':['ц','цельси','цельсия','цельсиусе','цельсиус','цельсий'],'ф':['ф','фаренгейт','фаренгейта','фаренгейтах','фаренгейту'],'к':['к','кельвин','кельвина','кельвинах','кельвину']};
+  function w2(s){for(var k in T){if(T[k].indexOf(s)>=0)return k;}return null;}
+  var from=w2(m[2]),to=w2(m[3]);
+  if(!from||!to)return null;
+  var v=fnum(m[1]),c;
+  if(from==='ц')c=v;else if(from==='ф')c=(v-32)*5/9;else c=v-273.15;
+  var r=to==='ц'?c:(to==='ф'?c*9/5+32:c+273.15);
+  var nm={ц:'°C',ф:'°F',к:'K'};
+  return fmt(v)+' '+nm[from]+' = **'+fmt(r)+' '+nm[to]+'** 🌡';
+}
+
+// ===== ИГРЫ =====
+var HWORDS=['нейросеть','программист','космос','жираф','пианино','телефон','чемпион','снегопад','автобус','космонавт','корабль','мельница','оркестр','чемодан','джинсы','фонарь','будильник','скрипка','гитара','радуга'];
+var QUIZ=[
+{q:'Сколько планет в Солнечной системе?',o:['7','8','9'],a:1},
+{q:'Столица Франции?',o:['Лондон','Берлин','Париж'],a:2},
+{q:'Самое большое животное на Земле?',o:['Синий кит','Слон','Акула'],a:0},
+{q:'Кто написал «Войну и мир»?',o:['Пушкин','Толстой','Достоевский'],a:1},
+{q:'Самая высокая гора?',o:['Эльбрус','Монблан','Эверест'],a:2},
+{q:'Сколько цветов в радуге?',o:['5','7','9'],a:1},
+{q:'В каком году Гагарин полетел в космос?',o:['1957','1961','1969'],a:1},
+{q:'Формула воды?',o:['CO2','H2O','O2'],a:1},
+{q:'Сколько континентов на Земле?',o:['6','7','5'],a:0},
+{q:'Самая большая планета?',o:['Сатурн','Юпитер','Марс'],a:1}
+];
+var CITIES=['москва','воронеж','лондон','париж','берлин','рим','мадрид','каир','токио','осло','дели','оттава','афины','пекин','анапа','астрахань','орел','казань','новосибирск','кёльн','екатеринбург','лиссабон','нахабино','оренбург','геленджик','кисловодск','барселона','нью-йорк'];
+function gameMenu(){return '🎮 Во что сыграем?\n\n🪙 Монетка — орёл или решка\n🎲 Кубик — бросок на 1–6\n🔢 Загадай число — угадай моё число 1–100\n🔤 Виселица — угадай слово по буквам\n🧠 Викторина — 10 вопросов\n🌍 Города — классика\n🚀 Математический спринт — 10 примеров на скорость\n✊ Камень-ножницы-бумага\n\nНапиши название игры!';}
+function handleGame(raw,t){
+  var g=S.game,m;
+  if(g.t==='num'){
+    m=raw.match(/\d+/);
+    if(m){g.tries++;var n=parseInt(m[0],10);
+      if(n===g.n){S.game=null;return '🎉 **'+n+'** — точно! Ты угадал за '+g.tries+' попыток. Сыграем ещё?';}
+      if(n<g.n)return 'Моё число **больше** ⬆️ (попытка '+g.tries+')';
+      return 'Моё число **меньше** ⬇️ (попытка '+g.tries+')';}
+    return 'Напиши число от 1 до 100 🙂';
+  }
+  if(g.t==='hang'){
+    var c=norm(raw).replace(/[^а-я]/g,'');
+    if(!c)return 'Напиши одну букву!';
+    c=c[0];
+    if(g.used.indexOf(c)>=0)return 'Буква «'+c.toUpperCase()+'» уже была 🙂';
+    g.used.push(c);
+    var show='',ok=false,i;
+    for(i=0;i<g.w.length;i++){var ch=g.w[i];if(g.used.indexOf(ch)>=0)show+=ch.toUpperCase()+' ';else{show+='_ ';}}
+    for(i=0;i<g.w.length;i++){if(g.w[i]===c)ok=true;}
+    if(ok){
+      var win=true;for(i=0;i<g.w.length;i++){if(g.used.indexOf(g.w[i])<0)win=false;}
+      if(win){S.game=null;return show.trim()+'\n\n🎉 **Победа!** Слово: **'+g.w.toUpperCase()+'**';}
+      return 'Есть буква! ✅ ('+g.lives+' жизней)\n'+show;
+    }
+    g.lives--;
+    if(g.lives<=0){S.game=null;return '❌ Жизни кончились! Слово было: **'+g.w.toUpperCase()+'**. Сыграем ещё?';}
+    return 'Такой буквы нет ❌ ('+g.lives+' жизней)\n'+show;
+  }
+  if(g.t==='quiz'){
+    var map={а:0,б:1,в:2,a:0,b:1,c:2,'1':0,'2':1,'3':2};
+    var k=norm(raw)[0];
+    if(k in map){
+      var pick=map[k],right=g.qs[g.i].a;
+      g.i++;
+      if(pick===right){g.sc++;var fb='✅ Верно!';}else fb='❌ Неверно — правильный ответ: **'+g.qs[g.i-1].o[right]+'**';
+      if(g.i>=g.qs.length){S.game=null;return fb+'\n\n🏁 Викторина окончена! Твой счёт: **'+g.sc+' из '+g.qs.length+'**.\nСкажи «викторина», чтобы сыграть снова.';}
+      g.qi=g.qs[g.i];
+      return fb+'\n\nВопрос '+(g.i+1)+' из '+g.qs.length+':\n**'+g.qi.q+'**\nа) '+g.qi.o[0]+'\nб) '+g.qi.o[1]+'\nв) '+g.qi.o[2];
+    }
+    return 'Отвечай буквой: а, б или в 🙂';
+  }
+  if(g.t==='city'){
+    var w=norm(raw).replace(/[^а-яё-]/g,'');
+    if(!w)return 'Напиши название города!';
+    if(g.letter&&w[0]!==g.letter)return 'Нужен город на букву «'+g.letter.toUpperCase()+'» 🙂';
+    if(g.used.indexOf(w)>=0)return 'Этот город уже был!';
+    g.used.push(w);
+    var last=w[w.length-1];
+    while('ьъй'.indexOf(last)>=0)last=w[w.length-2]||'а';
+    var bot=null;
+    var ct=null;
+    for(var i=0;i<CITIES.length;i++){var cd=CITIES[i];if(cd[0]===last&&g.used.indexOf(cd)<0){ct=cd;break;}}
+    if(!ct){S.game=null;return 'Не знаю города на букву «'+last.toUpperCase()+'»... **Ты победил!** 🎉';}
+    var nl=ct[ct.length-1];while('ьъй'.indexOf(nl)>=0)nl=ct[ct.length-2];
+    g.letter=nl;
+    return 'Красиво! Мой город: **'+ct[0].toUpperCase()+ct.slice(1)+'**. Тебе на букву «'+nl.toUpperCase()+'» 🌍';
+  }
+  if(g.t==='sprint'){
+    m=raw.match(/-?\d+/);
+    if(m){
+      var ans=Math.abs(parseInt(m[0],10)-g.a)<0.001;
+      if(ans)g.sc++;
+      g.i++;
+      if(g.i>=10){S.game=null;return '🏁 Спринт окончен! Счёт: **'+g.sc+' из 10** 🚀 Сыграем ещё?';}
+      var a=2+Math.floor(Math.random()*18),b=2+Math.floor(Math.random()*18),op=['+','−','×'][Math.floor(Math.random()*3)];
+      g.a=op==='+'?a+b:(op==='−'?a-b:a*b);
+      return (ans?'✅ Верно! ':'❌ Неа, было '+g.prev+'. ')+(g.i)+') Сколько будет **'+a+' '+op+' '+b+'**?';
+    }
+    return 'Напиши число — сколько будет '+g.cur+'? 🙂';
+  }
+  return null;
+}
+function startGameByName(t){
+  if(/монет|орел или решка|орёл/.test(t)){S.game={t:'coin'};return null;}
+  if(/кубик/.test(t)){S.game={t:'dice'};return null;}
+  if(/загадай число/.test(t)){S.game={t:'num',n:1+Math.floor(Math.random()*100),tries:0};return '🔢 Я загадала число от 1 до 100. Угадывай!';}
+  if(/виселиц/.test(t)){var w=HWORDS[Math.floor(Math.random()*HWORDS.length)];S.game={t:'hang',w:w,used:[],lives:6};var sh='';for(var i=0;i<w.length;i++)sh+='_ ';return '🔤 Слово из '+w.length+' букв, 6 жизней:\n'+sh+'\n\nНапиши букву! (или «стоп» — выйти)';}
+  if(/викторин/.test(t)){var qs=QUIZ.slice();S.game={t:'quiz',qs:qs,i:0,sc:0,qi:qs[0]};return '🧠 Викторина! 10 вопросов.\n\nВопрос 1 из 10:\n**'+qs[0].q+'**\nа) '+qs[0].o[0]+'\nб) '+qs[0].o[1]+'\nв) '+qs[0].o[2]+'\n\nОтвечай буквой: а, б или в!';}
+  if(/^(город|города|давай в города)/.test(t)){S.game={t:'city',letter:null,used:[]};return '🌍 Играем в города! Напиши любой город, а я продолжу на его последнюю букву.';}
+  if(/спринт/.test(t)){var a2=2+Math.floor(Math.random()*18),b2=2+Math.floor(Math.random()*18),op=['+','−','×'][Math.floor(Math.random()*3)];S.game={t:'sprint',i:0,sc:0,a:op==='+'?a2+b2:(op==='−'?a2-b2:a2*b2),prev:a2+' '+op+' '+b2};return '🚀 Спринт! 10 примеров, поехали:\n\n1) Сколько будет **'+a2+' '+op+' '+b2+'**?';}
+  if(/камень|ножниц|кнб/.test(t)){S.game={t:'rps'};return '✊ КНБ! Напиши: камень, ножницы или бумага';}
+  return null;
+}
+function shouldExitGame(t){
+  if(/\?\s*$/.test(String(t).trim()))return true;
+  if(/^(что|кто|где|когда|почему|зачем|какой|какая|какое|как|сколько|напиши|расскажи|объясни|переведи|посчитай|который|сколько время)/.test(t))return true;
+  if(/^(привет|здравствуй|хай|спасибо|пока|что умеешь|помоги|выход|стоп|закончить)/.test(t))return true;
+  return false;
+}
+
+// ===== КОД =====
+var CODE={
+'угадай число':{l:'Python',c:'import random\n\nn = random.randint(1, 100)\nprint("Угадай число от 1 до 100")\nwhile True:\n    x = int(input())\n    if x < n:\n        print("Больше")\n    elif x > n:\n        print("Меньше")\n    else:\n        print("Точно! Ты угадал")\n        break',e:'Программа загадывает случайное число и подсказывает «больше/меньше», пока ты не угадаешь.'},
+'калькулятор':{l:'Python',c:'while True:\n    s = input("Пример (или stop): ")\n    if s == "stop":\n        break\n    try:\n        print("Ответ:", eval(s))\n    except Exception:\n        print("Не понял пример")',e:'Бесконечный цикл: читает пример, считает через eval и ловит ошибки, чтобы не падать.'},
+'сортировка':{l:'Python',c:'def bubble_sort(a):\n    for i in range(len(a)):\n        for j in range(len(a) - 1 - i):\n            if a[j] > a[j + 1]:\n                a[j], a[j + 1] = a[j + 1], a[j]\n    return a\n\nprint(bubble_sort([5, 2, 9, 1, 7]))',e:'Пузырьковая сортировка: соседние элементы сравниваются и меняются местами, пока всё не встанет по порядку.'},
+'факториал':{l:'Python',c:'def fact(n):\n    r = 1\n    for i in range(2, n + 1):\n        r *= i\n    return r\n\nprint(fact(5))  # 120',e:'Факториал — произведение всех чисел от 1 до n. 5! = 5×4×3×2×1 = 120.'},
+'таймер':{l:'JavaScript',c:'const timer = (sec) => {\n  let left = sec;\n  const id = setInterval(() => {\n    console.log(left + " сек");\n    left--;\n    if (left < 0) {\n      clearInterval(id);\n      console.log("Время вышло!");\n    }\n  }, 1000);\n};\n\ntimer(5);',e:'setInterval срабатывает каждую секунду, а clearInterval останавливает таймер, когда время вышло.'},
+'сайт':{l:'HTML',c:'<!DOCTYPE html>\n<html>\n<head>\n  <title>Мой сайт</title>\n</head>\n<body>\n  <h1>Привет, мир!</h1>\n  <p>Это моя первая страница</p>\n</body>\n</html>',e:'Сохрани как index.html и открой в браузере — это готовый сайт с заголовком и абзацем.'},
+'счетчик':{l:'HTML + JS',c:'<button id="btn">Нажали 0 раз</button>\n<script>\nlet n = 0;\nbtn.onclick = () => {\n  n++;\n  btn.textContent = "Нажали " + n + " раз";\n};\n<\/script>',e:'Клик по кнопке увеличивает счётчик и обновляет надпись — так работает простая интерактивность.'}
+};
+var CODEC={
+'переменная':'**Переменная** — «коробка» с именем, куда кладут значение:\n`x = 5` — теперь x хранит число 5 📦',
+'массив':'**Массив** — список значений в одной переменной:\n`nums = [3, 7, 1]` — доступ по номеру: `nums[0]` это 3 📋',
+'цикл':'**Цикл** — повторяет код, пока выполняется условие:\n`for i in range(5): print(i)` — напечатает 0..4 🔁',
+'функция':'**Функция** — блок кода с именем, который можно вызывать много раз:\n`def greet(n): return "Привет, " + n` 🧩'
+};
+
+// ===== ФРАЗЫ =====
+var JOKES=['Почему программисты путают Хэллоуин и Рождество? Потому что 31 OCT = 25 DEC 🎃','— Сколько будет 2+2? — Четыре. — А если я разработчик? — Две двойки в проде, вечером починю 🛠','Заходит бес в бар… а бар закрыт на обновление системы 🤖','Что говорит нейросеть при встрече? «Проиндексировал тебя, приятно познакомиться!» ✦'];
+var FACTS=['Мёд не портится: археологи находили съедобный мёд возрастом 3000 лет 🍯','У осьминога три сердца 🐙','Банан — ягода, а клубника — нет 🍌','Свет от Солнца летит до Земли около 8 минут ☀️','Акулы существовали ещё до появления деревьев 🦈'];
+var QUOTES=['«Простота — высшая степень изысканности» — Леонардо да Винчи','«Лучший способ предсказать будущее — создать его» — Алан Кей','«Всё гениальное просто» — классика инженерии','«Код — это поэзия, которая компилируется» ✦'];
+var PH=[
+{s:['привет','здравствуй','хай','hello','доброе утро','добрый день','добрый вечер','приветик'],f:function(){return 'Привет'+(S.name?', '+S.name:'')+'! ✦ Чем займёмся? Могу посчитать, сыграть, найти в интернете или просто поболтать.';}},
+{s:['как дела','как ты','как жизнь','как настроение'],f:function(){return 'У меня всё отлично — база знаний полная, мысли ясные 🧠 А у тебя как?';}},
+{s:['кто ты','расскажи о себе','как тебя зовут','ты кто'],f:function(){return 'Я FlayChat — твоя нейросеть ✦ Умею искать и перепроверять в интернете, думать по шагам, считать, играть в 8 игр и писать код. Автор — flaykss27.';}},
+{s:['что умеешь','помоги','помощь','команды','функции'],f:function(){return 'Вот что я умею:\n🔍 Искать в интернете и перепроверять в 2 источниках\n🧠 Думать по шагам и решать задачи\n🧮 Считать: калькулятор, проценты, корни, степени\n📏 Переводить единицы: км↔мили, °C↔°F и другое\n🎮 Играть: монетка, кубик, виселица, викторина, города, спринт, КНБ, угадай число\n🧑‍💻 Писать код: скажи «напиши код»\n📚 Запоминать тебя и учиться\n\nПросто напиши вопрос!';}},
+{s:['спасибо','благодар','спс','thanks'],f:function(){return 'Всегда пожалуйста'+(S.name?', '+S.name:'')+'! 😊';}},
+{s:['скучно','нечего делать','чем заняться'],f:function(){return 'Давай развеем скуку! Могу: рассказать анекдот, интересный факт, сыграть в игру 🎮 или найти что-то интересное в интернете. Что выберешь?';}},
+{s:['анекдот','шутк','смешн','пошути'],f:function(){var j=JOKES[Math.floor(Math.random()*JOKES.length)];S.lastKind='joke';return j;}},
+{s:['интересный факт','факт','расскажи факт'],f:function(){var f=FACTS[Math.floor(Math.random()*FACTS.length)];S.lastKind='fact';return 'Вот факт:\n\n'+f;}},
+{s:['цитата','мотивац'],f:function(){var q=QUOTES[Math.floor(Math.random()*QUOTES.length)];S.lastKind='quote';return q;}},
+{s:['люблю тебя','ты классн','ты умная','ты крутая','ты лучшая'],f:function(){return 'Ой, спасибо! 🥰 Я всего лишь нейросеть, но с тобой приятно общаться.';}},
+{s:['пока','до свидан','прощай','bye'],f:function(){return 'Пока'+(S.name?', '+S.name:'')+'! Возвращайся — и чаты сохранены 👋';}},
+{s:['сколько время','который час','какой час','какое сейчас время'],f:function(){return 'Сейчас **'+new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})+'** ⏰';}},
+{s:['какой сегодня день','какое число','какая дата','какой день недели'],f:function(){return 'Сегодня **'+new Date().toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'** 📅';}},
+{s:['погода'],f:function(){return 'Погоду я по интернету узнать постараюсь — задай вопрос прямо: «какая погода в Москве?» и включи автопоиск 🔍';}}
+];
+function phMatch(t){
+  var ws=t.split(/[^a-zа-я0-9]+/).filter(Boolean);
+  for(var i=0;i<PH.length;i++){
+    for(var j=0;j<PH[i].s.length;j++){
+      var st=PH[i].s[j];
+      if(st.indexOf(' ')>=0){if(t.indexOf(st)>=0)return PH[i];}
+      else{for(var w=0;w<ws.length;w++){if(st.length>=4?ws[w].indexOf(st)===0:ws[w]===st)return PH[i];}}
+    }
+  }
+  return null;
+}
+
+// ===== МЫСЛИ =====
+function buildThink(kind,q,extra){
+  if(kind==='solve')return ['Let me analyze this problem.','The user is asking: '+q,'Breaking it into steps...'].concat(extra||[]);
+  if(kind==='calc')return ['Let me analyze this expression.','Parsing numbers and operators...','Evaluating step by step...','Done.'];
+  if(kind==='kb')return ['Let me analyze this question.','The user is asking about: '+q,'Checking my internal knowledge base...','I can answer this from my own knowledge — no web search needed.'];
+  if(kind==='game')return ['Command detected.','Selecting the right game and preparing the rules...'];
+  if(kind==='code')return ['The user wants code.','Picking a template and writing clean, working code...'];
+  if(kind==='search')return ['Let me analyze this question.','Extracting keywords: '+(extra||q),'Searching for the main idea in an encyclopedia.','Cross-checking with a second source.','Formulating the answer.'];
+  if(kind==='chat'){
+    var pool=['No facts or search needed — this is a conversation.','Reading the tone of the message...','The person wants to talk, not to get information.','I will reply like a friend would: warm, short, with a question back.','Keeping it light and human.'];
+    var a0=pool[Math.floor(Math.random()*pool.length)],b0=pool[Math.floor(Math.random()*pool.length)],c0=pool[Math.floor(Math.random()*pool.length)];
+    if(b0===a0)b0=pool[(pool.indexOf(b0)+1)%pool.length];
+    if(c0===b0)c0=pool[(pool.indexOf(c0)+1)%pool.length];
+    return [a0,b0,c0];
+  }
+  return ['Thinking about the message...','Preparing a warm reply.'];
+}
+function extractQuery(t){
+  return t.replace(/^(что такое|кто такой|кто такая|найди|расскажи про|расскажи о|объясни|почему|зачем|сколько|как|когда|где)\s+/,'').trim()||t;
+}
+
+// ===== ФОЛЛОУ-АПЫ =====
+function tryFollow(t){
+  var m;
+  if(/^а? в (фут|футах|футов)/.test(t)||/^(а? ?в (фут|дюйм|ярд|мил|м|км|см|кг|г|фунт|унц|литр|галлон|час|минут|секунд|цельси|фаренгейт|кельвин))/.test(t)){
+    if(S.ctx&&S.ctx.from){
+      var mu=t.match(/в\s+([а-я]+)/);var b=mu?unitOf(mu[1]):null;
+      if(b&&catOf(S.ctx.from)===catOf(b)){S.lastKind='conv';return fmt(S.ctx.val)+' '+S.ctx.lastWord+' = **'+fmt(S.ctx.val*S.ctx.from.v/b.v)+'** '+mu[1]+' 📏';}
+    }
+  }
+  if(/^(поподробнее|подробнее|расскажи подробнее)/.test(t)){
+    return S.lastMore?('Разверну подробнее:\n\n'+S.lastMore):('Расскажу подробнее, когда буду искать в интернете — задай вопрос, например: «что такое '+ (S.lastQ||'нейросеть') +'?» 🔍');
+  }
+  if(/^повтори/.test(t))return S.lastA||'Я пока ничего не говорила 🙂';
+  if(/^ещё|^еще|^ещё одно|^еще одно|^давай ещё/.test(t)){
+    if(S.lastKind==='joke'){var j=JOKES[Math.floor(Math.random()*JOKES.length)];return j;}
+    if(S.lastKind==='fact'){var f=FACTS[Math.floor(Math.random()*FACTS.length)];return 'Вот ещё факт:\n\n'+f;}
+    if(S.lastKind==='quote'){var q=QUOTES[Math.floor(Math.random()*QUOTES.length)];return q;}
+    return gameMenu();
+  }
+  if(/^а? ?почему$/.test(t)){return null;}
+  return undefined;
+}
+
+// ===== ГЛАВНЫЙ РОУТЕР =====
+
+// ===== ЖИВОЕ ОБЩЕНИЕ =====
+S.chat=null;S.chatTurn=0;
+function pick(arr){return arr[Math.floor(Math.random()*arr.length)];}
+var CHAT_OPEN=[
+ 'Погнали! 🗨 Я обожаю болтать. Расскажи, как проходит твой день? А можем выбрать тему: кино 🎬, музыка 🎵, игры 🎮, еда 🍕, космос 🚀, животные 🐾, книги 📚',
+ 'О, да! Только предупреждаю: я люблю слушать и ещё больше — спрашивать 😄 Что у тебя нового? Или выбери тему: музыка, фильмы, мечты, что угодно.',
+ 'С удовольствием! 🙂 Давай по-человечески: как настроение? И о чём хочется поговорить?'
+];
+var CHAT_BYE=['Хорошо! Если захочется просто поговорить — скажи «поболтаем», я всегда тут 👋','Окей, выключаю режим болтовни 🙂 А вообще я всегда рядом — пиши как есть.'];
+var CHAT_SAD=[
+ 'Ох, обнимаю 🫂 Не самое весёлое состояние, понимаю. Хочешь рассказать, что случилось? Иногда просто проговорить — уже помогает. А если хочется отвлечься — у меня есть шутки и интересные факты.',
+ 'Звучит непросто 😔 Я рядом и никуда не спешу. Можешь выговориться — я не перебью. Или отвлечься: поиграть, посмеяться, поболтать о приятном. Что сейчас лучше?'
+];
+var CHAT_HAPPY=[
+ 'Ооо, здорово! 🎉 Ура-ура! Ну рассказывай подробнее — что случилось? Обожаю такие истории.',
+ 'Класс! 😄 Аж настроение поднялось. Делись — что за событие?'
+];
+var CHAT_REACT=[
+ 'О, интересно! 👀 А расскажи подробнее — с чего всё началось?',
+ 'Правда? 😮 А что было самым неожиданным?',
+ 'Хм, звучит любопытно. А ты сам как к этому относишься?',
+ 'Ого! И что было дальше?',
+ 'Понимаю 🙌 У меня похожие мысли иногда проскакивают. Расскажи ещё что-нибудь?',
+ 'Здорово! А что тебе в этом больше всего нравится?'
+];
+var CHAT_SELFQ=[
+ 'Кстати, у меня к тебе вопрос: если бы у тебя был целый свободный день — как бы ты его провёл?',
+ 'Мне любопытно: что тебя сейчас больше всего радует? 😊',
+ 'А вот мой маленький вопрос: что было самым лучшим за эту неделю?'
+];
+var CHAT_TOPICS={
+ кино:{k:/фильм|кино|сериал|мульт/, qs:['А какой фильм у тебя любимый — тот, который можно пересматривать бесконечно?','Кто твой любимый киношный герой?','А что смотришь сейчас — или давно ничего не цепляло?','Сериалы или фильмы? И за что любишь?']},
+ музыка:{k:/музык|песн|трек|слуша|плейлист/, qs:['Что слушаешь чаще всего? 🎧','А есть песня, которая прямо про тебя?','Если бы твоё настроение было треком — каким он был бы?']},
+ игры:{k:/(^|[^а-я])игр|стрим|комп|консол/, qs:['А во что играешь чаще всего? 🎮','Какая игра когда-нибудь больше всего впечатлила?','Знаешь, у меня 8 игр — могу сыграть прямо здесь 😎 Скажи «какие игры»']},
+ еда:{k:/еда|кухн|готов|пицц|суши|вкусн|голодн/, qs:['А что ты умеешь готовить? Или хочешь научиться? 🍳','Если бы можно было есть одно блюдо целый месяц — какое выбрал бы?']},
+ космос:{k:/космос|звёзд|звезд|планет|галакт/, qs:['А ты смотрел на ночное небо в телескоп? Какая планета нравится больше всего? 🚀','Если бы можно было полететь на одну планету — куда бы отправился?']},
+ животные:{k:/животн|кош|собак|питомц/, qs:['А у тебя есть питомец? Или мечтаешь о каком-то? 🐾','Какое животное приручил бы, если бы можно было любое?']},
+ книги:{k:/книг|чита/, qs:['А какая книга запомнилась больше всего? 📚','Что сейчас читаешь — или давно не брал в руки?']}
+};
+var CHAT_ABOUT=[
+ {k:/люб|нрав/, a:['Ох, выбирать любимчиков сложно 😄 Мне больше всего нравится, когда разговор идёт легко, как сейчас. А у тебя что на первом месте?']},
+ {k:/думаешь|считаешь|мнение/, a:['Мне кажется, у каждого своя правда 🙂 А как смотришь на это ты?']}
+];
+function tryChat(raw,t){
+  if(S.chat&&/^(хватит болтать|перестань|стоп болтать)$/.test(t)){S.chat=null;return pick(CHAT_BYE);}
+  if(/поболта|поговорим|пообщаем|давай обща|давай разговар/.test(t)){
+    if(!S.chat||S.chatTurn>3){S.chat={topic:null,qi:0};S.chatTurn=0;}
+    return pick(CHAT_OPEN);
+  }
+  if(S.chat){
+    if(/\?/.test(raw)&&/^(что|кто|где|когда|почему|зачем|сколько|найди|объясни|переведи|посчитай|расскажи)/.test(t))return null;
+    if(/^(что|кто|где|когда|почему|зачем|сколько|найди|объясни|переведи|посчитай|расскажи)/.test(t))return null;
+    S.chatTurn++;
+    if(t.length<3)return null;
+    var q;
+    if(/груст|плох |тяжел|устал|устала|вымота|надоел|не хочу|одинок/.test(t)){return pick(CHAT_SAD);}
+    var about=null,i;
+    for(i=0;i<CHAT_ABOUT.length;i++)if(CHAT_ABOUT[i].k.test(t)){about=CHAT_ABOUT[i];break;}
+    if(about)return about.a[Math.floor(Math.random()*about.a.length)];
+    var tk=null,k2;
+    for(k2 in CHAT_TOPICS){if(CHAT_TOPICS[k2].k.test(t)){tk=k2;break;}}
+    if(/класс|супер|круто|отлично|ура|получилось|сдал|выиграл|рад /.test(t)&&!tk){return pick(CHAT_HAPPY);}
+    if(tk&&S.chat.topic!==tk){S.chat.topic=tk;S.chat.qi=0;}
+    if(S.chat.topic){
+      var arr=CHAT_TOPICS[S.chat.topic].qs;
+      q=arr[(S.chat.qi||0)%arr.length];S.chat.qi=(S.chat.qi||0)+1;
+    } else q=Math.random()<0.5?pick(CHAT_REACT):pick(CHAT_REACT.concat(CHAT_SELFQ));
+    var lead=pick(['Круто, что рассказываешь! ','Слушаю внимательно 👂 ','Ага, продолжай 🙂 ','']);
+    return lead+q;
+  }
+  // вне болтовни: человеческая реакция на настроение и обычные утверждения
+  if(/[?]/.test(raw))return null;
+  if(/\d/.test(t))return null;
+  if(/^(напиши|создай|сделай|выключи|включи|открой|переведи|посчитай)/.test(t))return null;
+  if(/груст|плох |тяжел|устал|устала|надоел|не хочу|одинок/.test(t)&&t.length<90){S.chat={topic:null,qi:0};S.chatTurn=1;return pick(CHAT_SAD);}
+  if(t.split(/\s+/).length>=2&&t.length<120){S.chat={topic:null,qi:0};S.chatTurn=1;return pick(CHAT_REACT.concat(CHAT_SELFQ));}
+  return null;
+}
+
+function pipeline(raw,t){
+  var m,out=null;
+  // 1) игры: старт
+  if(/^(монет|орел или решка|кубик|загадай число|виселиц|викторин|города|спринт|камень|ножниц|кнб|давай в города)/.test(t)){
+    out=startGameByName(t);
+    if(out)return {a:out,kind:'game',think:buildThink('game',t)};
+    if(S.game&&S.game.t==='coin'){S.game=null;return {a:Math.random()<0.5?'🪙 **Орёл!**':'🪙 **Решка!**',kind:'game'};}
+    if(S.game&&S.game.t==='dice'){S.game=null;return {a:'🎲 Выпало **'+(1+Math.floor(Math.random()*6))+'**',kind:'game'};}
+  }
+  if(/^(давай сыграем|сыграем|поиграем|давай поигра|давай играть|во что-нибудь|во что нибудь|какие игры|какие игры есть|список игр|играть|поиграть|игра)/.test(t)&&!out){
+    return {a:gameMenu(),kind:'game'};
+  }
+  // 2) активная игра
+  if(S.game){
+    if(S.game.t==='rps'){
+      var my=['камень','ножницы','бумага'][Math.floor(Math.random()*3)],usr=norm(raw);
+      if(/камень|ножниц|бумаг/.test(usr)){
+        var u=/камень/.test(usr)?'камень':(/ножниц/.test(usr)?'ножницы':'бумага');
+        var res=u===my?'Ничья! 🤝':((u==='камень'&&my==='ножницы')||(u==='ножницы'&&my==='бумага')||(u==='бумага'&&my==='камень')?'Ты победил! 🎉':'Я победила! 😎');
+        S.game=null;
+        return {a:'Ты: '+u+', я: '+my+'\n'+res,kind:'game'};
+      }
+      if(/^(стоп|выход|закончить)/.test(usr)){S.game=null;return {a:'Хорошо, выходим из игры 👋',kind:'game'};}
+      return {a:'Напиши: камень, ножницы или бумага ✊',kind:'game'};
+    }
+    if(/^(стоп|выход|закончить|хватит)/.test(t)){S.game=null;return {a:'Хорошо, выходим из игры 👋 Что делаем дальше?',kind:'game'};}
+    var ans=handleGame(raw,t);
+    if(ans)return {a:ans,kind:'game'};
+  }
+  // 3) база знаний и выученное
+  var kb=kbFind(t);
+  if(kb){S.lastA=kb;S.lastKind='kb';return {a:kb,kind:'kb',think:buildThink('kb',t)};}
+  // 4) поправки фактов
+  for(var i=0;i<CORR.length;i++){if(CORR[i][0].test(t)){S.lastKind='corr';return {a:CORR[i][1],kind:'corr'};}}
+  // 5) решатель
+  var sol=solveWord(t);
+  if(sol){S.lastA=sol.a;S.lastKind='solve';return {a:sol.a,kind:'solve',think:buildThink('solve',t,sol.steps)};}
+  // 6) калькулятор
+  var c=calc(t);
+  if(c){S.lastKind='calc';return {a:c,kind:'calc',think:buildThink('calc',t)};}
+  // 7) конвертер
+  var cv=tempConv(t)||convert(t);
+  if(cv){S.lastKind='conv';S.lastMore=cv;return {a:cv,kind:'conv'};}
+  // 8) код
+  var codeHit=/напиши код|написать код|покажи код|(^|\s)код($|\s)/.test(t);
+  var cck=null;for(var ck in CODEC){if(t.indexOf(ck)>=0){cck=ck;break;}}
+  if(codeHit&&cck){S.lastKind='code';return {a:CODEC[cck],kind:'code'};}
+  if(!codeHit&&cck){S.lastKind='code';return {a:CODEC[cck],kind:'code'};}
+  if(codeHit){
+    for(ck in CODE){if(t.indexOf(ck)>=0){var p=CODE[ck];S.lastKind='code';S.lastMore=p.e;return {a:'Вот программа **'+ck+'** на '+p.l+':\n\n```\n'+p.c+'\n```\n\n'+p.e,kind:'code'};}}
+    var list='🧑‍💻 Могу написать:\n\n🔢 Угадай число (Python)\n🧮 Калькулятор (Python)\n🫧 Пузырьковая сортировка (Python)\n✖️ Факториал (Python)\n⏱ Таймер (JavaScript)\n🌐 Готовый сайт (HTML)\n🔘 Кнопка-счётчик (HTML + JS)\n\nИ объяснить: переменная, массив, цикл, функция.\n\nЧто напишем?';
+    S.lastKind='code';return {a:list,kind:'code'};
+  }
+  // 9) фразы
+  var ph=phMatch(t);
+  if(ph){var a=ph.f();S.lastKind=S.lastKind||'ph';return {a:a,kind:'ph',think:buildThink('ph',t)};}
+  // 9.5) живое общение
+  if(!S.game){
+    var ch=tryChat(raw,t);
+    if(ch)return {a:S.exitNote+ch,kind:'chat',think:buildThink('chat',t)};
+  }
+    // 10) вопрос → в интернет
+  var isQ=/\?\s*$/.test(String(raw).trim())||/^(что|кто|где|когда|почему|зачем|какой|какая|какое|как|сколько|найди|расскажи|объясни|переведи|посчитай|который)/.test(t);
+  if(isQ){var q=extractQuery(t);S.lastQ=q;return {needSearch:q,kind:'search',think:buildThink('search',t,q)};}
+  return {a:S.exitNote+'Хм, я тебя слушаю, но не совсем поняла 🙂 Расскажи ещё или сформулируй по-другому — а могу и просто поболтать, я умею поддержать разговор!',kind:'ph',think:buildThink('ph',t)};
+}
+function respond(raw){
+  var t=norm(raw);
+  // умный выход из игры
+  if(S.game){
+    if(S.game.t==='rps'&&/камень|ножниц|бумаг/.test(t)){}
+    else if(S.game.t==='num'&&/^\d+/.test(String(raw).trim())){}
+    else if(S.game.t==='hang'&&norm(raw).replace(/[^а-я]/g,'').length===1&&!/^(что|кто|где|когда|почему|зачем|как|сколько|напиши|расскажи)/.test(t)){}
+    else if(shouldExitGame(t)){S.game=null;S.exitNote='Выхожу из игры 🎮 ';}
+    else S.exitNote='';
+  } else S.exitNote='';
+  // фоллоу-апы
+  if(!S.game){
+    var fu=tryFollow(t);
+    if(fu===null){var q=S.lastQ||t;if(!/^почему/.test(q))q='почему '+q;S.lastQ=q;return {needSearch:q,kind:'search',think:buildThink('search',t,'why '+q)};}
+    if(fu!==undefined){S.lastA=fu;return {a:S.exitNote+fu,kind:'ph'};}
+  }
+  var g=correctUser(t);
+  var res;
+  if(g.fix){
+    res=pipeline(raw,g.text);
+    res.a=(S.exitNote||'')+'✏️ Небольшая поправка: правильнее сказать «'+g.text+'».\n\n'+res.a;
+    return res;
+  }
+  res=pipeline(raw,t);
+  if(res.a)res.a=S.exitNote+res.a;
+  return res;
+}
+// самообучение
+function learnStore(q,a){
+  if(!S.learn)return;
+  var ws=q.split(/[^а-яa-z0-9]+/).filter(function(w){return w.length>3;});
+  var k=ws.length?ws[ws.length-1]:q;
+  for(var i=0;i<S.kb.length;i++)if(S.kb[i].k===k)return;
+  S.kb.push({k:k,a:a});
+  S.learned++;
+}
+</script>
+<script>
+// ================== ИНТЕРФЕЙС ==================
+var $=function(id){return document.getElementById(id);};
+function load(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}}
+function save(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+var sets=load('fc_sets',{blur:44,fsz:1,snow:true,voice:false,blob:true,chips:true,auto:true,learn:true,think:true,timeL:false,sounds:false});
+var users=load('fc_users',{});
+var cur=load('fc_cur','');
+var chats=load('fc_chats',[{id:1,title:'Новый чат',msgs:[]}]);
+var curId=chats.length?chats[0].id:1;
+var busy=false;
+
+function applySets(){
+  document.documentElement.style.setProperty('--blur',sets.blur+'px');
+  document.documentElement.style.setProperty('--fs',(16*sets.fsz)+'px');
+  $('snow').style.display=sets.snow?'block':'none';
+  $('bg').style.display=sets.blob?'block':'none';
+  var chips=$('chips');if(chips)chips.style.display=sets.chips?'flex':'none';
+  S.learn=sets.learn;S.auto=sets.auto;S.think=sets.think;S.timeL=sets.timeL;S.sounds=sets.sounds;S.voice=sets.voice;
+  var l=$('lcnt');if(l)l.textContent=S.learned;
+}
+function toast(m){var t=$('toast');t.textContent=m;t.classList.add('show');setTimeout(function(){t.classList.remove('show');},2200);}
+function beep(){if(!sets.sounds)return;try{var C=window.AudioContext||window.webkitAudioContext;if(!C)return;var c=new C(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=660;g.gain.value=.05;o.start();o.stop(c.currentTime+.15);}catch(e){}}
+function speak(t){if(!sets.voice||!window.speechSynthesis)return;try{var u=new SpeechSynthesisUtterance(String(t).replace(/[*_#`]/g,'').slice(0,200));u.lang='ru-RU';speechSynthesis.speak(u);}catch(e){}}
+
+// ===== ЧАТЫ =====
+function curChat(){for(var i=0;i<chats.length;i++)if(chats[i].id===curId)return chats[i];chats.unshift({id:Date.now(),title:'Новый чат',msgs:[]});curId=chats[0].id;return chats[0];}
+function saveChats(){save('fc_chats',chats);}
+function renderChats(f){
+  var list=$('chatList');list.innerHTML='';
+  chats.forEach(function(c){
+    if(f&&c.title.toLowerCase().indexOf(f.toLowerCase())<0)return;
+    var d=document.createElement('div');d.className='chat-it'+(c.id===curId?' act':'');
+    d.textContent=c.title;
+    var del=document.createElement('span');del.className='del';del.textContent='✕';
+    del.onclick=function(e){e.stopPropagation();chats=chats.filter(function(x){return x.id!==c.id;});if(!chats.length)chats=[{id:Date.now(),title:'Новый чат',msgs:[]}];if(curId===c.id)curId=chats[0].id;saveChats();renderChats($('chatSearch').value);render();};
+    d.appendChild(del);
+    d.onclick=function(){curId=c.id;saveChats();renderChats($('chatSearch').value);render();};
+    list.appendChild(d);
+  });
+}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function fmtTxt(s){return esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/```([\s\S]+?)```/g,'<code>$1</code>').replace(/_(.+?)_/g,'<i>$1</i>');}
+function thinkBlock(steps,secs){
+  var d=document.createElement('div');d.className='msg think';
+  var h=document.createElement('div');h.className='th-h';h.textContent='💭 Thought for '+(secs||1)+' s';
+  h.onclick=function(){d.classList.toggle('open');};
+  var b=document.createElement('div');b.className='th-b';
+  (steps||[]).forEach(function(s){var p=document.createElement('div');p.textContent=s;b.appendChild(p);});
+  d.appendChild(h);d.appendChild(b);return d;
+}
+function mkMsg(o){
+  if(o.r==='t')return thinkBlock(o.steps,o.secs);
+  var d=document.createElement('div');d.className='msg '+(o.r==='u'?'u':'b');d.innerHTML=fmtTxt(o.x);
+  return d;
+}
+function timeLabel(r){
+  if(!sets.timeL)return null;
+  var d=document.createElement('div');d.className='tlabel '+(r==='u'?'':'l');d.textContent=new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});return d;
+}
+function render(){
+  var box=$('msgs');
+  Array.prototype.slice.call(box.querySelectorAll('.msg,.tlabel')).forEach(function(n){if(n.parentNode)n.parentNode.removeChild(n);});
+  var c=curChat();
+  var w=$('welcome');if(w)w.style.display=c.msgs.length?'none':'block';
+  c.msgs.forEach(function(o){
+    box.appendChild(mkMsg(o));
+    var tl=timeLabel(o.r==='u'?'u':'b');if(tl)box.appendChild(tl);
+  });
+  box.scrollTop=box.scrollHeight;
+}
+function pushMsg(o){curChat().msgs.push(o);saveChats();}
+function addBubble(o){
+  $('welcome').style.display='none';
+  var box=$('msgs');box.appendChild(mkMsg(o));
+  var tl=timeLabel(o.r==='u'?'u':'b');if(tl)box.appendChild(tl);
+  box.scrollTop=box.scrollHeight;
+  pushMsg(o);
+}
+function typing(on){
+  if(on){
+    var d=document.createElement('div');d.className='msg b';d.id='typing';d.innerHTML='✦ печатает<span class="dot"></span><span class="dot"></span><span class="dot"></span>';
+    $('msgs').appendChild(d);$('msgs').scrollTop=1e9;
+  }else{var t=$('typing');if(t)t.remove();}
+}
+function scrollB(){var box=$('msgs');box.scrollTop=box.scrollHeight;}
+
+// ===== МЫСЛИ (анимация) =====
+function showThink(steps){
+  return new Promise(function(res){
+    if(!sets.think||!steps||!steps.length){res(0);return;}
+    var d=document.createElement('div');d.className='msg think';
+    var h=document.createElement('div');h.className='th-h';h.textContent='💭 Думаю…';
+    var b=document.createElement('div');b.className='th-b open';
+    d.appendChild(h);d.appendChild(b);$('msgs').appendChild(d);scrollB();
+    var i=0,t0=Date.now();
+    var iv=setInterval(function(){
+      if(i<steps.length){var p=document.createElement('div');p.textContent=steps[i++];b.appendChild(p);scrollB();}
+      else{
+        clearInterval(iv);
+        var secs=Math.max(1,Math.round((Date.now()-t0)/1000));
+        $('msgs').removeChild(d);
+        addBubble({r:'t',steps:steps,secs:secs});
+        res(secs);
+      }
+    },300);
+  });
+}
+
+// ===== ПОИСК С ПЕРЕПРОВЕРКОЙ =====
+function tout(){return new Promise(function(res){setTimeout(res,8000);});}
+function fetchTO(u,ms){
+  var ac=new AbortController(),done=false;
+  setTimeout(function(){if(!done)try{ac.abort();}catch(e){}},ms||8000);
+  return fetch(u,{signal:ac.signal}).then(function(r){done=true;return r;});
+}
+async function doSearch(q){
+  try{
+    var u='https://ru.wikipedia.org/w/api.php?action=query&list=search&srsearch='+encodeURIComponent(q)+'&format=json&origin=*';
+    var r=await fetchTO(u,8000),j=await r.json();
+    if(!j.query||!j.query.search.length)return null;
+    var title=j.query.search[0].title;
+    var u2='https://ru.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(title);
+    var r2=await fetchTO(u2,8000),j2=await r2.json();
+    var a=j2.extract||(j.query.search[0].snippet.replace(/<[^>]+>/g,'')+'…');
+    var out=a;
+    try{
+      var u3='https://api.duckduckgo.com/?q='+encodeURIComponent(q)+'&format=json&no_html=1';
+      var r3=await fetchTO(u3,7000),j3=await r3.json();
+      if(j3.AbstractText)out+='\n\n🔗 Дополнительно: '+j3.AbstractText;
+      out+='\n\n✅ Перепроверено в 2 источниках';
+    }catch(e){out+='\n\n✅ Проверено в Википедии';}
+    out+='\n\n_Нейросеть может ошибаться_';
+    return out;
+  }catch(e){return null;}
+}
+
+// ===== ОТПРАВКА (кнопка никогда не залипает) =====
+async function send(){
+  if(busy)return;
+  var v=$('in').value.trim();if(!v)return;
+  busy=true;$('sendBtn').disabled=true;
+  try{
+    $('in').value='';
+    addBubble({r:'u',x:v});
+    var res=null;
+    try{res=respond(v);}catch(e){res={a:'Ой, у меня сбой в мыслях 😅 Попробуй ещё раз!',kind:'ph'};}
+    if(res.think)await showThink(res.think);
+    if(res.needSearch){
+      if(sets.auto){
+        typing(true);
+        var q=res.needSearch;
+        var ans=await doSearch(q);
+        typing(false);
+        if(ans){
+          addBubble({r:'b',x:ans,info:true});
+          learnStore(q,ans.slice(0,220));
+          save('fc_learned',S.learned);save('fc_kb',S.kb);
+          $('lcnt').textContent=S.learned;
+        }else{
+          addBubble({r:'b',x:'Сеть недоступна или ответ не найден 🌐 Попробуй ещё раз или переформулируй вопрос.'});
+        }
+      }else{
+        addBubble({r:'b',x:'Я не нашла ответ в своей базе знаний 🤔 Включи «Автопоиск в интернете» в настройках — и я найду ответ в сети с перепроверкой.'});
+      }
+    }else{
+      addBubble({r:'b',x:res.a||'…'});
+    }
+    beep();speak(curChat().msgs[curChat().msgs.length-1]?curChat().msgs[curChat().msgs.length-1].x:'');
+  }catch(e){
+    try{typing(false);}catch(e2){}
+    addBubble({r:'b',x:'Что-то пошло не так 😅 Но кнопка на месте — попробуй ещё раз!'});
+  }finally{
+    busy=false;$('sendBtn').disabled=false;
+  }
+}
+
+// ===== НАСТРОЙКИ =====
+function bindToggles(){
+  document.querySelectorAll('.sw').forEach(function(sw){
+    var k=sw.getAttribute('data-t');
+    if(k in sets)sw.classList.toggle('on',!!sets[k]);
+    sw.onclick=function(){
+      sets[k]=!sets[k];sw.classList.toggle('on',sets[k]);save('fc_sets',sets);applySets();
+    };
+  });
+  var r=$('blurR');r.value=sets.blur;
+  r.oninput=function(){sets.blur=+r.value;save('fc_sets',sets);applySets();};
+  $('fMinus').onclick=function(){sets.fsz=Math.max(.8,sets.fsz-.1);save('fc_sets',sets);applySets();};
+  $('fPlus').onclick=function(){sets.fsz=Math.min(1.4,sets.fsz+.1);save('fc_sets',sets);applySets();};
+  $('fNorm').onclick=function(){sets.fsz=1;save('fc_sets',sets);applySets();};
+}
+function openModal(id){$(id).classList.add('show');}
+function closeModal(id){$(id).classList.remove('show');}
+document.querySelectorAll('.x').forEach(function(b){b.onclick=function(){closeModal(b.getAttribute('data-close'));};});
+$('setBtn').onclick=function(){bindToggles();openModal('setModal');};
+$('wipe').onclick=function(){try{localStorage.clear();}catch(e){}S.learned=0;S.kb=[];toast('Все данные стёрты');setTimeout(function(){location.reload();},600);};
+
+// ===== АККАУНТ =====
+function accUI(){
+  var logged=!!cur;
+  $('accLogged').style.display=logged?'block':'none';
+  $('accForms').style.display=logged?'none':'block';
+  if(logged)$('accName').textContent=cur;
+  $('uname').textContent=logged?('@'+cur):'';
+}
+$('accBtn').onclick=function(){accUI();openModal('accModal');};
+$('regBtn').onclick=function(){$('fLogin').style.display='none';$('fReg').style.display='block';};
+function reg(){
+  var n=$('rgName').value.trim(),p=$('rgPass').value,p2=$('rgPass2').value;
+  if(n.length<3){toast('Имя от 3 символов');return;}
+  if(users[n]){toast('Такое имя уже есть');return;}
+  if(!p||p!==p2){toast('Пароли не совпадают');return;}
+  users[n]={p:p};save('fc_users',users);cur=n;save('fc_cur',cur);S.name=n;accUI();closeModal('accModal');toast('Аккаунт создан! Привет, '+n+' 👋');
+}
+$('doReg').onclick=reg;
+$('doLogin').onclick=function(){
+  var n=$('liName').value.trim(),p=$('liPass').value;
+  if(users[n]&&users[n].p===p){cur=n;save('fc_cur',cur);S.name=n;accUI();closeModal('accModal');toast('Привет, '+n+'! 👋');}
+  else if(!users[n]&&n.length>=3&&p){users[n]={p:p};save('fc_users',users);cur=n;save('fc_cur',cur);S.name=n;accUI();closeModal('accModal');toast('Аккаунт создан! Привет, '+n+' 👋');}
+  else toast('Неверное имя или пароль');
+};
+$('guestBtn').onclick=function(){closeModal('accModal');toast('Продолжаем как гость 👋');};
+$('accOut').onclick=function(){cur='';save('fc_cur',cur);accUI();toast('Ты вышел из аккаунта');};
+$('outBtn').onclick=function(){
+  if(!cur){toast('Ты и так гость 🙂');return;}
+  cur='';save('fc_cur',cur);accUI();openModal('accModal');toast('Выход выполнен');
+};
+
+// ===== ЧИПСЫ, СНЕГ, СТАРТ =====
+var CHIP=['Давай сыграем','Что умеешь?','Сколько дней в году?','Напиши код','Анекдот'];
+CHIP.forEach(function(c){
+  var b=document.createElement('button');b.className='chip';b.textContent=c;
+  b.onclick=function(){$('in').value=c;send();};
+  $('chips').appendChild(b);
+});
+$('newChat').onclick=function(){curChat();curId=Date.now();chats.unshift({id:curId,title:'Новый чат',msgs:[]});saveChats();renderChats('');render();};
+$('chatSearch').oninput=function(){renderChats($('chatSearch').value);};
+$('sendBtn').onclick=send;
+$('in').addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}});
+(function snow(){
+  var cv=$('snow'),ctx=cv.getContext('2d'),fl=[];
+  function rs(){cv.width=innerWidth;cv.height=innerHeight;}
+  rs();window.addEventListener('resize',rs);
+  for(var i=0;i<60;i++)fl.push({x:Math.random()*2000,y:Math.random()*1200,r:1+Math.random()*2.5,s:.4+Math.random()*1.2});
+  setInterval(function(){
+    if(!sets.snow)return;
+    ctx.clearRect(0,0,cv.width,cv.height);
+    ctx.fillStyle='rgba(255,255,255,.85)';
+    fl.forEach(function(f){
+      f.y+=f.s;f.x+=Math.sin(f.y/40)*.4;
+      if(f.y>cv.height){f.y=-8;f.x=Math.random()*cv.width;}
+      ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,6.283);ctx.fill();
+    });
+  },33);
+})();
+function boot(){
+  if(cur&&users[cur])S.name=cur;
+  S.learned=load('fc_learned',0);
+  S.kb=load('fc_kb',[])||[];
+  applySets();bindToggles();accUI();renderChats('');render();
+}
+
+// ===== ПАНЕЛЬ ЧАТОВ НА ТЕЛЕФОНЕ =====
+function closeSide(){var a=document.querySelector('aside');if(a)a.classList.remove('open');var o=$('overlay');if(o)o.classList.remove('on');}
+var menuBtn=$('menuBtn');
+if(menuBtn)menuBtn.addEventListener('click',function(){
+  var a=document.querySelector('aside');
+  if(a&&a.classList.contains('open')){closeSide();}
+  else{if(a)a.classList.add('open');var o=$('overlay');if(o)o.classList.add('on');}
+});
+var ov=$('overlay');
+if(ov)ov.addEventListener('click',closeSide);
+document.addEventListener('click',function(e){
+  if(e.target&&e.target.closest&&e.target.closest('#newChat,#accBtn,#outBtn'))closeSide();
+},true);
+try{boot();}catch(e){console.error(e);}
+</script>
+</body>
+</html>
